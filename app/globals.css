@@ -1,26 +1,103 @@
 @import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@plugin "daisyui" {
+  themes: light --default, dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* ===== LIGHT MODE ===== */
+[data-theme="light"] {
+  --text-color: #1f2937;
+  --text-muted: #6b7280;
+  color: #1f2937;
+}
+
+[data-theme="light"] body,
+[data-theme="light"] .card,
+[data-theme="light"] .card-body,
+[data-theme="light"] .card-title,
+[data-theme="light"] .table,
+[data-theme="light"] .stat,
+[data-theme="light"] .stat-title,
+[data-theme="light"] .stat-value,
+[data-theme="light"] h1,
+[data-theme="light"] h2,
+[data-theme="light"] h3,
+[data-theme="light"] p,
+[data-theme="light"] span,
+[data-theme="light"] td,
+[data-theme="light"] th {
+  color: #1f2937;
+}
+
+[data-theme="light"] .text-base-content\/70,
+[data-theme="light"] .text-base-content\/50 {
+  color: #6b7280 !important;
+}
+
+/* ===== DARK MODE ===== */
+[data-theme="dark"] {
+  --text-color: #f1f5f9;
+  --text-muted: #9ca3af;
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] body,
+[data-theme="dark"] .card,
+[data-theme="dark"] .card-body,
+[data-theme="dark"] .card-title,
+[data-theme="dark"] .table,
+[data-theme="dark"] .stat,
+[data-theme="dark"] .stat-title,
+[data-theme="dark"] .stat-value,
+[data-theme="dark"] h1,
+[data-theme="dark"] h2,
+[data-theme="dark"] h3,
+[data-theme="dark"] p,
+[data-theme="dark"] span,
+[data-theme="dark"] td,
+[data-theme="dark"] th {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .text-base-content\/70,
+[data-theme="dark"] .text-base-content\/50 {
+  color: #9ca3af !important;
+}
+
+/* ===== RECHARTS FIX ===== */
+[data-theme="light"] .recharts-text,
+[data-theme="light"] .recharts-cartesian-axis-tick-value {
+  fill: #374151 !important;
+}
+
+[data-theme="dark"] .recharts-text,
+[data-theme="dark"] .recharts-cartesian-axis-tick-value {
+  fill: #e5e7eb !important;
+}
+
+[data-theme="light"] .recharts-legend-item-text {
+  color: #374151 !important;
+}
+
+[data-theme="dark"] .recharts-legend-item-text {
+  color: #e5e7eb !important;
+}
+
+/* ===== BADGE FIX ===== */
+[data-theme="light"] .badge {
+  color: inherit;
+}
+
+[data-theme="dark"] .badge-success,
+[data-theme="dark"] .badge-warning,
+[data-theme="dark"] .badge-error,
+[data-theme="dark"] .badge-info {
+  color: #1f2937;
+}
+
+[data-theme="dark"] .badge-ghost {
+  color: #f1f5f9;
 }

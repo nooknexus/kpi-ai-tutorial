@@ -1,0 +1,196 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// =====================================================
+// ระบบ KPI สำหรับโรงพยาบาล
+// =====================================================
+
+// ข้อมูลโรงพยาบาล
+model Hospital {
+  id          Int          @id @default(autoincrement())
+  code        String       @unique // รหัสโรงพยาบาล
+  name        String       // ชื่อโรงพยาบาล
+  nameEn      String?      // ชื่อภาษาอังกฤษ
+  address     String?      // ที่อยู่
+  phone       String?      // เบอร์โทร
+  email       String?      // อีเมล
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  departments Department[]
+  users       User[]
+}
+
+// แผนก/หน่วยงาน
+model Department {
+  id           Int          @id @default(autoincrement())
+  code         String       // รหัสแผนก
+  name         String       // ชื่อแผนก
+  nameEn       String?      // ชื่อภาษาอังกฤษ
+  description  String?      // คำอธิบาย
+  hospitalId   Int
+  hospital     Hospital     @relation(fields: [hospitalId], references: [id])
+  parentId     Int?         // แผนกหลัก (สำหรับ hierarchy)
+  parent       Department?  @relation("DepartmentHierarchy", fields: [parentId], references: [id])
+  children     Department[] @relation("DepartmentHierarchy")
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  kpis         Kpi[]
+  users        User[]
+  kpiResults   KpiResult[]
+
+  @@unique([hospitalId, code])
+}
+
+// หมวดหมู่ KPI
+model KpiCategory {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique // รหัสหมวดหมู่
+  name        String   // ชื่อหมวดหมู่
+  nameEn      String?  // ชื่อภาษาอังกฤษ
+  description String?  // คำอธิบาย
+  sortOrder   Int      @default(0) // ลำดับการแสดงผล
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  kpis        Kpi[]
+}
+
+// ตัวชี้วัด KPI
+model Kpi {
+  id              Int         @id @default(autoincrement())
+  code            String      @unique // รหัส KPI
+  name            String      // ชื่อ KPI
+  nameEn          String?     // ชื่อภาษาอังกฤษ
+  description     String?     // คำอธิบาย
+  formula         String?     // สูตรคำนวณ
+  unit            String?     // หน่วยวัด (%, คน, ครั้ง, วัน)
+  dataType        String      @default("NUMBER") // NUMBER, PERCENTAGE, TEXT
+  frequency       String      @default("MONTHLY") // DAILY, WEEKLY, MONTHLY, QUARTERLY, YEARLY
+  targetDirection String      @default("HIGHER_IS_BETTER") // HIGHER_IS_BETTER, LOWER_IS_BETTER, TARGET_VALUE
+  minValue        Float?      // ค่าต่ำสุด
+  maxValue        Float?      // ค่าสูงสุด
+  categoryId      Int
+  category        KpiCategory @relation(fields: [categoryId], references: [id])
+  departmentId    Int?        // แผนกที่รับผิดชอบ (null = ทุกแผนก)
+  department      Department? @relation(fields: [departmentId], references: [id])
+  isActive        Boolean     @default(true)
+  sortOrder       Int         @default(0)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  targets         KpiTarget[]
+  results         KpiResult[]
+}
+
+// เป้าหมาย KPI
+model KpiTarget {
+  id           Int      @id @default(autoincrement())
+  kpiId        Int
+  kpi          Kpi      @relation(fields: [kpiId], references: [id])
+  fiscalYear   Int      // ปีงบประมาณ
+  targetValue  Float    // ค่าเป้าหมาย
+  minValue     Float?   // ค่าต่ำสุดที่ยอมรับ
+  maxValue     Float?   // ค่าสูงสุดที่ยอมรับ
+  greenValue   Float?   // ค่าสีเขียว (ดีมาก)
+  yellowValue  Float?   // ค่าสีเหลือง (พอใช้)
+  redValue     Float?   // ค่าสีแดง (ต้องปรับปรุง)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([kpiId, fiscalYear])
+}
+
+// ผลลัพธ์ KPI
+model KpiResult {
+  id            Int         @id @default(autoincrement())
+  kpiId         Int
+  kpi           Kpi         @relation(fields: [kpiId], references: [id])
+  departmentId  Int
+  department    Department  @relation(fields: [departmentId], references: [id])
+  fiscalYear    Int         // ปีงบประมาณ
+  month         Int?        // เดือน (1-12)
+  quarter       Int?        // ไตรมาส (1-4)
+  numerator     Float?      // ตัวเศษ
+  denominator   Float?      // ตัวส่วน
+  actualValue   Float       // ค่าจริง
+  status        String      @default("DRAFT") // DRAFT, SUBMITTED, APPROVED, REJECTED
+  remarks       String?     // หมายเหตุ
+  submittedAt   DateTime?   // วันที่ส่ง
+  submittedById Int?
+  submittedBy   User?       @relation("SubmittedResults", fields: [submittedById], references: [id])
+  approvedAt    DateTime?   // วันที่อนุมัติ
+  approvedById  Int?
+  approvedBy    User?       @relation("ApprovedResults", fields: [approvedById], references: [id])
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([kpiId, departmentId, fiscalYear, month])
+}
+
+// บทบาทผู้ใช้งาน
+model Role {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique // ADMIN, MANAGER, USER, VIEWER
+  name        String   // ชื่อบทบาท
+  description String?  // คำอธิบาย
+  permissions String?  // JSON permissions
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+}
+
+// ผู้ใช้งาน
+model User {
+  id              Int         @id @default(autoincrement())
+  employeeId      String      @unique // รหัสพนักงาน
+  email           String      @unique
+  password        String      // hashed password
+  firstName       String      // ชื่อ
+  lastName        String      // นามสกุล
+  phone           String?     // เบอร์โทร
+  position        String?     // ตำแหน่ง
+  hospitalId      Int?
+  hospital        Hospital?   @relation(fields: [hospitalId], references: [id])
+  departmentId    Int?
+  department      Department? @relation(fields: [departmentId], references: [id])
+  roleId          Int
+  role            Role        @relation(fields: [roleId], references: [id])
+  isActive        Boolean     @default(true)
+  lastLoginAt     DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  submittedResults KpiResult[] @relation("SubmittedResults")
+  approvedResults  KpiResult[] @relation("ApprovedResults")
+}
+
+// Audit Log
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  tableName  String   // ชื่อตาราง
+  recordId   Int      // ID ของ record
+  action     String   // CREATE, UPDATE, DELETE
+  oldValues  String?  // JSON ค่าเดิม
+  newValues  String?  // JSON ค่าใหม่
+  userId     Int?     // ผู้ดำเนินการ
+  ipAddress  String?  // IP Address
+  userAgent  String?  // User Agent
+  createdAt  DateTime @default(now())
+}
+
+// KPI Dashboard
+model KpiDashboard {
+  id          Int      @id @default(autoincrement())
+  name        String   // ชื่อ Dashboard
+  description String?  // คำอธิบาย
+  config      String?  // JSON config สำหรับ dashboard layout
+  isDefault   Boolean  @default(false) // เป็น default dashboard
+  isActive    Boolean  @default(true)
+  createdById Int?     // ผู้สร้าง
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
